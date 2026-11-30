@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Moldura</title>
+<script>
+/* ==========================================================================
+   ÁREA DO CLIENTE: só mexa aqui para cada evento novo.
+   Depois coloque a moldura do evento na mesma pasta, com o nome indicado
+   em "moldura" (PNG com fundo transparente).
+   ========================================================================== */
+const CONFIG = {
+  // Textos da tela inicial
+  titulo: "Aniversário da Yohana",
+  subtitulo: "Tire uma foto agora ou escolha uma que já está no celular.",
+  textoBotaoCamera: "Abrir câmera",
+  textoBotaoGaleria: "Escolher da galeria",
+  rodape: "",                       // ex.: "Criado por Seu Nome • @seuinstagram"
+
+  // Moldura (PNG transparente). Use exatamente o tamanho abaixo.
+  moldura: "moldura.png",
+  largura: 1080,                    // 1080x1920 = stories / 1080x1350 = feed
+  altura: 1920,
+
+  // Cores
+  corFundo: "#14101f",
+  corTexto: "#ffffff",
+  corDestaque: "#ff5fa2",           // botões principais
+
+  // Recursos
+  permitirVideo: true,              // false = só foto (não pede microfone)
+  nomeArquivo: "yohana-liz",        // nome do arquivo salvo, sem extensão
+  mensagemCompartilhar: "Minha foto da festa!"
+};
+</script>
+<style>
+:root{
+  --fundo:#14101f; --texto:#fff; --destaque:#ff5fa2;
+  --proporcao:1080/1920;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--fundo);color:var(--texto);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+[hidden]{display:none!important}
+
+.tela{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom))}
+
+/* Início */
+#inicio{gap:14px;text-align:center}
+#inicio h1{margin:0;font-size:1.9rem;line-height:1.15;max-width:18ch}
+#inicio p{margin:0 0 10px;max-width:32ch;opacity:.85;line-height:1.4}
+.principal,.secundario{width:min(300px,100%);padding:15px 22px;border-radius:999px;font-weight:700;font-size:1rem}
+.principal{background:var(--destaque);color:#fff}
+.secundario{background:rgba(255,255,255,.14);color:var(--texto)}
+#rodape{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));font-size:.75rem;opacity:.55}
+#erro{color:#ffb4b4;max-width:34ch;line-height:1.4;font-size:.9rem}
+
+/* Palco: caixa com a mesma proporção da moldura */
+.palco{position:relative;overflow:hidden;background:#000;
+  width:min(100vw,calc(100dvh * var(--proporcao)));aspect-ratio:var(--proporcao)}
+.palco video,.palco canvas,.palco img{position:absolute;inset:0;width:100%;height:100%}
+.palco video{object-fit:cover}
+.palco .moldura{object-fit:fill;pointer-events:none}
+.espelho{transform:scaleX(-1)}
+
+/* Controles da câmera */
+#controles{position:fixed;left:0;right:0;bottom:max(22px,env(safe-area-inset-bottom));
+  display:flex;justify-content:center;gap:14px}
+.redondo{width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.92);color:#222;font-size:24px;
+  box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.redondo.grande{width:70px;height:70px;background:var(--destaque);color:#fff}
+#gravando{position:fixed;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  background:rgba(0,0,0,.7);padding:7px 14px;border-radius:999px;font-weight:700}
+
+/* Editor e prévia */
+#editor canvas{touch-action:none;cursor:grab}
+.dica{position:fixed;top:max(12px,env(safe-area-inset-top));left:0;right:0;text-align:center;font-size:.85rem;
+  opacity:.85;pointer-events:none;text-shadow:0 1px 4px #000}
+.acoes{position:fixed;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));
+  display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0 12px}
+.acoes button{padding:12px 16px;border-radius:12px;background:rgba(255,255,255,.92);color:#222;font-weight:700}
+.acoes .ok{background:var(--destaque);color:#fff}
+#previa .palco img,#previa .palco video{object-fit:contain}
+
+#aguarde{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);display:flex;align-items:center;
+  justify-content:center;font-weight:700;text-align:center;padding:24px}
+</style>
+</head>
+<body>
+
+<!-- 1. Início -->
+<section class="tela" id="inicio">
+  <h1 id="txtTitulo"></h1>
+  <p id="txtSubtitulo"></p>
+  <button class="principal" id="btnCamera"></button>
+  <button class="secundario" id="btnGaleria"></button>
+  <p id="erro" hidden></p>
+  <div id="rodape"></div>
+</section>
+
+<!-- 2. Câmera -->
+<section class="tela" id="telaCamera" hidden>
+  <div class="palco">
+    <video id="video" autoplay muted playsinline></video>
+    <img class="moldura" id="molduraCamera" alt="">
+  </div>
+  <div id="gravando" hidden>🔴 <span id="tempo">00:00</span></div>
+  <nav id="controles">
+    <button class="redondo" id="btnTrocar" title="Virar câmera">🔄</button>
+    <button class="redondo grande" id="btnFoto" title="Tirar foto">📸</button>
+    <button class="redondo" id="btnGravar" title="Gravar vídeo">🎥</button>
+    <button class="redondo" id="btnParar" title="Parar" hidden>⏹</button>
+    <button class="redondo" id="btnGaleriaCam" title="Galeria">🖼️</button>
+  </nav>
+</section>
+
+<!-- 3. Editor da galeria -->
+<section class="tela" id="editor" hidden>
+  <div class="dica">Arraste para mover • use dois dedos para ampliar</div>
+  <div class="palco"><canvas id="canvasEditor"></canvas></div>
+  <div class="acoes">
+    <button id="btnCancelar">Cancelar</button>
+    <button id="btnRedefinir">Redefinir</button>
+    <button class="ok" id="btnUsar">Usar esta foto</button>
+  </div>
+</section>
+
+<!-- 4. Prévia -->
+<section class="tela" id="previa" hidden>
+  <div class="palco">
+    <img id="imgPronta" alt="">
+    <video id="videoPronto" controls playsinline hidden></video>
+  </div>
+  <div class="acoes">
+    <button id="btnVoltar">Voltar</button>
+    <button id="btnOutra">Escolher outra</button>
+    <button class="ok" id="btnSalvar">Salvar</button>
+    <button id="btnCompartilhar">Compartilhar</button>
+  </div>
+</section>
+
+<input type="file" id="arquivo" accept="image/*" hidden>
+<canvas id="canvasSaida" hidden></canvas>
+<div id="aguarde" hidden>Preparando seu arquivo…</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const W = CONFIG.largura, H = CONFIG.altura;
+
+  /* ---------- Aplica a configuração ---------- */
+  const raiz = document.documentElement.style;
+  raiz.setProperty('--fundo', CONFIG.corFundo);
+  raiz.setProperty('--texto', CONFIG.corTexto);
+  raiz.setProperty('--destaque', CONFIG.corDestaque);
+  raiz.setProperty('--proporcao', `${W}/${H}`);
+  document.title = CONFIG.titulo;
+  $('txtTitulo').textContent = CONFIG.titulo;
+  $('txtSubtitulo').textContent = CONFIG.subtitulo;
+  $('btnCamera').textContent = '📷 ' + CONFIG.textoBotaoCamera;
+  $('btnGaleria').textContent = '🖼️ ' + CONFIG.textoBotaoGaleria;
+  $('rodape').textContent = CONFIG.rodape;
+  if (!CONFIG.permitirVideo) $('btnGravar').hidden = true;
+
+  const moldura = new Image();
+  moldura.src = CONFIG.moldura;
+  $('molduraCamera').src = CONFIG.moldura;
+  const molduraPronta = moldura.decode().then(() => true).catch(() => false);
+
+  /* ---------- Estado ---------- */
+  let stream = null, frontal = true;
+  let blobPronto = null, urlPronta = '', ehVideo = false, extVideo = 'webm';
+  let img = null, iw = 0, ih = 0;                 // foto da galeria
+  let vista = { zoom: 1, x: 0, y: 0 };            // x,y em fração do tamanho do quadro
+  let gravador = null, partes = [], gravando = false, raf = 0, timer = 0;
+
+  const telas = ['inicio', 'telaCamera', 'editor', 'previa'];
+  const mostrar = nome => telas.forEach(t => $(t).hidden = (t !== nome));
+  const aguarde = (on) => $('aguarde').hidden = !on;
+  const telaDeRetorno = () => (stream && stream.active) ? 'telaCamera' : 'inicio';
+
+  /* ---------- Desenho (usado no editor e na saída final) ---------- */
+  function desenharCover(ctx, fonte, fw, fh, w, h, espelhar) {
+    const k = Math.max(w / fw, h / fh);
+    const cw = w / k, ch = h / k;
+    ctx.save();
+    if (espelhar) { ctx.translate(w, 0); ctx.scale(-1, 1); }
+    ctx.drawImage(fonte, (fw - cw) / 2, (fh - ch) / 2, cw, ch, 0, 0, w, h);
+    ctx.restore();
+  }
+
+  function limitarVista(w, h) {
+    const k = Math.max(w / iw, h / ih) * vista.zoom;
+    const maxX = Math.max(0, (iw * k - w) / 2) / w;
+    const maxY = Math.max(0, (ih * k - h) / 2) / h;
+    vista.x = Math.max(-maxX, Math.min(maxX, vista.x));
+    vista.y = Math.max(-maxY, Math.min(maxY, vista.y));
+  }
+
+  function desenharGaleria(ctx, w, h) {
+    const k = Math.max(w / iw, h / ih) * vista.zoom;
+    const dw = iw * k, dh = ih * k;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, (w - dw) / 2 + vista.x * w, (h - dh) / 2 + vista.y * h, dw, dh);
+    ctx.drawImage(moldura, 0, 0, w, h);
+  }
+
+  const paraBlob = (canvas) => new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.95));
+
+  /* ---------- Câmera ---------- */
+  async function abrirCamera() {
+    $('erro').hidden = true;
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('sem suporte');
+      stream?.getTracks().forEach(t => t.stop());
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: frontal ? 'user' : 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: CONFIG.permitirVideo
+      });
+      $('video').srcObject = stream;
+      $('video').classList.toggle('espelho', frontal);
+      await $('video').play();
+      mostrar('telaCamera');
+    } catch (e) {
+      $('erro').textContent = 'Não foi possível abrir a câmera. Abra o link no Safari ou Chrome e permita o acesso à câmera.';
+      $('erro').hidden = false;
+      mostrar('inicio');
+    }
+  }
+
+  async function tirarFoto() {
+    const v = $('video');
+    if (!v.videoWidth || !(await molduraPronta)) return;
+    const c = $('canvasSaida'); c.width = W; c.height = H;
+    const ctx = c.getContext('2d');
+    desenharCover(ctx, v, v.videoWidth, v.videoHeight, W, H, frontal);
+    ctx.drawImage(moldura, 0, 0, W, H);
+    entregar(await paraBlob(c), false);
+  }
+
+  /* ---------- Vídeo ---------- */
+  function formatoVideo() {
+    return ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+      .find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+  }
+
+  async function iniciarGravacao() {
+    const v = $('video');
+    const c = $('canvasSaida');
+    if (!v.videoWidth || !(await molduraPronta)) return;
+    if (!window.MediaRecorder || !c.captureStream) { alert('Gravação de vídeo não é compatível com este navegador.'); return; }
+    const escala = Math.min(1, 720 / W);
+    c.width = Math.round(W * escala); c.height = Math.round(H * escala);
+    const ctx = c.getContext('2d');
+    gravando = true;
+    const quadro = () => {
+      if (!gravando) return;
+      desenharCover(ctx, v, v.videoWidth, v.videoHeight, c.width, c.height, frontal);
+      ctx.drawImage(moldura, 0, 0, c.width, c.height);
+      raf = requestAnimationFrame(quadro);
+    };
+    quadro();
+    const saida = new MediaStream([...c.captureStream(30).getVideoTracks(), ...stream.getAudioTracks()]);
+    const tipo = formatoVideo();
+    extVideo = tipo.includes('mp4') ? 'mp4' : 'webm';
+    partes = [];
+    gravador = new MediaRecorder(saida, tipo ? { mimeType: tipo, videoBitsPerSecond: 4e6 } : undefined);
+    gravador.ondataavailable = e => e.data?.size && partes.push(e.data);
+    gravador.onstop = () => entregar(new Blob(partes, { type: gravador.mimeType || 'video/' + extVideo }), true);
+    gravador.start(250);
+
+    ['btnTrocar', 'btnFoto', 'btnGravar', 'btnGaleriaCam'].forEach(i => $(i).hidden = true);
+    $('btnParar').hidden = false; $('gravando').hidden = false;
+    const t0 = Date.now();
+    timer = setInterval(() => {
+      const s = Math.floor((Date.now() - t0) / 1000);
+      $('tempo').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+    }, 500);
+  }
+
+  function pararGravacao() {
+    if (!gravador || gravador.state === 'inactive') return;
+    gravando = false; cancelAnimationFrame(raf); clearInterval(timer);
+    aguarde(true);
+    gravador.stop();
+    $('btnParar').hidden = true; $('gravando').hidden = true;
+    ['btnTrocar', 'btnFoto', 'btnGaleriaCam'].forEach(i => $(i).hidden = false);
+    $('btnGravar').hidden = !CONFIG.permitirVideo;
+  }
+
+  /* ---------- Prévia / salvar / compartilhar ---------- */
+  function entregar(blob, video) {
+    aguarde(false);
+    if (!blob) { alert('Não foi possível preparar o arquivo. Tente de novo.'); return; }
+    if (urlPronta) URL.revokeObjectURL(urlPronta);
+    blobPronto = blob; ehVideo = video; urlPronta = URL.createObjectURL(blob);
+    $('imgPronta').hidden = video; $('videoPronto').hidden = !video;
+    if (video) $('videoPronto').src = urlPronta; else $('imgPronta').src = urlPronta;
+    $('btnOutra').hidden = video;
+    mostrar('previa');
+  }
+
+  const nomeFinal = () => `${CONFIG.nomeArquivo}.${ehVideo ? extVideo : 'jpg'}`;
+
+  function salvar() {
+    const a = document.createElement('a');
+    a.href = urlPronta; a.download = nomeFinal();
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  async function compartilhar() {
+    const arq = new File([blobPronto], nomeFinal(), { type: blobPronto.type });
+    if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [arq] }))) {
+      try { await navigator.share({ files: [arq], text: CONFIG.mensagemCompartilhar }); return; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    salvar();
+  }
+
+  /* ---------- Galeria + editor ---------- */
+  async function abrirEditor(bitmap, w, h) {
+    if (!(await molduraPronta)) { alert('Moldura não encontrada. Confira o nome do arquivo em CONFIG.'); return; }
+    img = bitmap; iw = w; ih = h;
+    const c = $('canvasEditor'); c.width = Math.round(W / 2); c.height = Math.round(H / 2);
+    vista = { zoom: 1, x: 0, y: 0 };
+    redesenhar();
+    mostrar('editor');
+  }
+
+  function redesenhar() {
+    const c = $('canvasEditor');
+    limitarVista(c.width, c.height);
+    desenharGaleria(c.getContext('2d'), c.width, c.height);
+  }
+
+  async function lerArquivo(e) {
+    const f = e.target.files?.[0];
+    if (!f || !f.type.startsWith('image/')) return;
+    aguarde(true);
+    let url = '';
+    try {
+      if (window.createImageBitmap) {
+        const b = await createImageBitmap(f, { imageOrientation: 'from-image' });
+        await abrirEditor(b, b.width, b.height);
+      } else {
+        url = URL.createObjectURL(f);
+        const i = new Image();
+        await new Promise((ok, erro) => { i.onload = ok; i.onerror = erro; i.src = url; });
+        await abrirEditor(i, i.naturalWidth, i.naturalHeight);
+      }
+    } catch (err) {
+      alert('Não foi possível abrir essa foto. Tente outra.');
+    } finally {
+      aguarde(false);
+      if (url) URL.revokeObjectURL(url);
+    }
+  }
+
+  async function usarFotoEditada() {
+    aguarde(true);
+    const c = $('canvasSaida'); c.width = W; c.height = H;
+    desenharGaleria(c.getContext('2d'), W, H);
+    entregar(await paraBlob(c), false);
+  }
+
+  // Gestos: arrastar e pinça
+  const ptrs = new Map(); let distAnt = 0;
+  const cv = $('canvasEditor');
+  const dist = () => { const p = [...ptrs.values()]; return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); };
+  cv.addEventListener('pointerdown', e => {
+    cv.setPointerCapture(e.pointerId);
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 2) distAnt = dist();
+  });
+  cv.addEventListener('pointermove', e => {
+    const p = ptrs.get(e.pointerId); if (!p) return;
+    const r = cv.getBoundingClientRect();
+    if (ptrs.size === 1) { vista.x += (e.clientX - p.x) / r.width; vista.y += (e.clientY - p.y) / r.height; }
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 2) {
+      const d = dist();
+      if (distAnt) vista.zoom = Math.max(1, Math.min(5, vista.zoom * d / distAnt));
+      distAnt = d;
+    }
+    redesenhar();
+  });
+  const soltar = e => { ptrs.delete(e.pointerId); distAnt = 0; };
+  cv.addEventListener('pointerup', soltar);
+  cv.addEventListener('pointercancel', soltar);
+  cv.addEventListener('wheel', e => {            // zoom com o mouse (computador)
+    e.preventDefault();
+    vista.zoom = Math.max(1, Math.min(5, vista.zoom * (e.deltaY < 0 ? 1.08 : 0.92)));
+    redesenhar();
+  }, { passive: false });
+
+  /* ---------- Botões ---------- */
+  const escolherFoto = () => { $('arquivo').value = ''; $('arquivo').click(); };
+  $('btnCamera').onclick = abrirCamera;
+  $('btnGaleria').onclick = escolherFoto;
+  $('btnGaleriaCam').onclick = escolherFoto;
+  $('btnOutra').onclick = escolherFoto;
+  $('arquivo').onchange = lerArquivo;
+  $('btnTrocar').onclick = () => { frontal = !frontal; abrirCamera(); };
+  $('btnFoto').onclick = tirarFoto;
+  $('btnGravar').onclick = iniciarGravacao;
+  $('btnParar').onclick = pararGravacao;
+  $('btnCancelar').onclick = () => mostrar(telaDeRetorno());
+  $('btnRedefinir').onclick = () => { vista = { zoom: 1, x: 0, y: 0 }; redesenhar(); };
+  $('btnUsar').onclick = usarFotoEditada;
+  $('btnVoltar').onclick = () => { $('videoPronto').pause(); mostrar(telaDeRetorno()); };
+  $('btnSalvar').onclick = salvar;
+  $('btnCompartilhar').onclick = compartilhar;
+
+  window.addEventListener('pagehide', () => stream?.getTracks().forEach(t => t.stop()));
+})();
+</script>
+</body>
+</html>
