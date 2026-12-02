@@ -3,100 +3,161 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#130e1f">
 <title>Moldura</title>
 <script>
 /* ==========================================================================
    ÁREA DO CLIENTE: só mexa aqui para cada evento novo.
-   Depois coloque a moldura do evento na mesma pasta, com o nome indicado
-   em "moldura" (PNG com fundo transparente).
+   Depois coloque a moldura do evento na mesma pasta (PNG transparente).
    ========================================================================== */
 const CONFIG = {
-  // Textos da tela inicial
-  titulo: "Aniversário da Yohana",
-  subtitulo: "Tire uma foto agora ou escolha uma que já está no celular.",
-  textoBotaoCamera: "Abrir câmera",
-  textoBotaoGaleria: "Escolher da galeria",
-  rodape: "",                       // ex.: "Criado por Seu Nome • @seuinstagram"
+  // Identificação do evento (aparece na tela inicial)
+  nomeEvento: "Aniversário da Yohana",
+  data: "12 de abril de 2026",
 
-  // Moldura (PNG transparente). Use exatamente o tamanho abaixo.
+  // Textos
+  textoIntro: "Registre esse momento especial com nossa moldura personalizada. Você pode fotografar agora ou escolher uma imagem que já esteja no seu celular.",
+  textoBotaoCamera: "Fazer foto ou vídeo agora",
+  textoBotaoGaleria: "Escolher da galeria",
+  rodape: "",                        // ex.: "Criado por Seu Nome • @seuinstagram"
+
+  // Moldura (PNG transparente) e tamanho de saída
   moldura: "moldura.png",
-  largura: 1080,                    // 1080x1920 = stories / 1080x1350 = feed
+  largura: 1080,                     // 1080x1920 = stories | 1080x1350 = feed
   altura: 1920,
 
-  // Cores
-  corFundo: "#14101f",
-  corTexto: "#ffffff",
-  corDestaque: "#ff5fa2",           // botões principais
+  // Cores (lilás, roxo e preto suaves)
+  corFundo: "#130e1f",
+  corTexto: "#f2ecfa",
+  corDestaque: "#a78bda",            // botões principais
+  corLilas: "#d9c8f5",               // detalhes e brilhos
 
   // Recursos
-  permitirVideo: true,              // false = só foto (não pede microfone)
-  nomeArquivo: "yohana-liz",        // nome do arquivo salvo, sem extensão
+  permitirVideo: true,               // false = só foto (não pede microfone)
+  contagemRegressiva: 3,             // segundos antes de começar a gravar
+  tempoMaximoVideo: 30,              // segundos (0 = sem limite)
+  animacoes: true,                   // enfeites suaves no fundo
+  nomeArquivo: "yohana-liz",         // nome do arquivo salvo, sem extensão
   mensagemCompartilhar: "Minha foto da festa!"
 };
 </script>
 <style>
 :root{
-  --fundo:#14101f; --texto:#fff; --destaque:#ff5fa2;
+  --fundo:#130e1f; --texto:#f2ecfa; --destaque:#a78bda; --lilas:#d9c8f5;
   --proporcao:1080/1920;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--fundo);color:var(--texto);
+html,body{margin:0;height:100%;overflow:hidden;color:var(--texto);
+  background:radial-gradient(120% 90% at 50% 0%,#241a3a 0%,var(--fundo) 60%,#0b0813 100%);
   font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 button{font:inherit;color:inherit;cursor:pointer;border:0}
 [hidden]{display:none!important}
+.ic{width:1.35em;height:1.35em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
-.tela{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom))}
+/* Enfeites de fundo (discretos) */
+#enfeites{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.orb{position:absolute;border-radius:50%;filter:blur(46px);opacity:.28;animation:deriva 26s ease-in-out infinite alternate}
+.orb.a{width:46vmax;height:46vmax;left:-14vmax;top:-12vmax;background:#6f4fb0}
+.orb.b{width:38vmax;height:38vmax;right:-12vmax;bottom:-10vmax;background:#9a7ad0;animation-duration:32s;animation-delay:-8s}
+.orb.c{width:24vmax;height:24vmax;right:8%;top:22%;background:#3b2766;opacity:.35;animation-duration:22s;animation-delay:-14s}
+.brilho{position:absolute;color:var(--lilas);opacity:0;animation:cintila 7s ease-in-out infinite}
+.brilho svg{width:100%;height:100%;fill:currentColor}
+@keyframes deriva{to{transform:translate(4vmax,5vmax) scale(1.08)}}
+@keyframes cintila{0%,100%{opacity:0;transform:scale(.7) rotate(0)}50%{opacity:.5;transform:scale(1) rotate(25deg)}}
+
+.tela{position:fixed;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:max(20px,env(safe-area-inset-top)) 22px max(20px,env(safe-area-inset-bottom))}
 
 /* Início */
-#inicio{gap:14px;text-align:center}
-#inicio h1{margin:0;font-size:1.9rem;line-height:1.15;max-width:18ch}
-#inicio p{margin:0 0 10px;max-width:32ch;opacity:.85;line-height:1.4}
-.principal,.secundario{width:min(300px,100%);padding:15px 22px;border-radius:999px;font-weight:700;font-size:1rem}
-.principal{background:var(--destaque);color:#fff}
-.secundario{background:rgba(255,255,255,.14);color:var(--texto)}
-#rodape{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));font-size:.75rem;opacity:.55}
-#erro{color:#ffb4b4;max-width:34ch;line-height:1.4;font-size:.9rem}
+#inicio{gap:12px;text-align:center}
+#inicio .selo{color:var(--lilas);opacity:.85;display:flex;align-items:center;gap:10px;font-size:.78rem;letter-spacing:.18em;text-transform:uppercase}
+#inicio .selo::before,#inicio .selo::after{content:"";width:34px;height:1px;background:linear-gradient(90deg,transparent,var(--lilas));opacity:.6}
+#inicio .selo::after{transform:scaleX(-1)}
+#inicio h1{margin:6px 0 0;font-size:clamp(1.9rem,8vw,2.6rem);line-height:1.1;font-weight:600;letter-spacing:-.01em;max-width:16ch}
+#dataEvento{margin:0;color:var(--lilas);font-size:.95rem;opacity:.9}
+#txtIntro{margin:14px 0 14px;max-width:34ch;line-height:1.55;font-size:.98rem;opacity:.8}
+.botao{width:min(320px,100%);padding:15px 22px;border-radius:999px;font-weight:600;font-size:1rem;
+  display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .15s}
+.botao:active{transform:scale(.98)}
+.principal{background:linear-gradient(135deg,var(--destaque),#8d6fc9);color:#170f26;box-shadow:0 8px 26px rgba(120,90,190,.35)}
+.secundario{background:rgba(217,200,245,.08);border:1px solid rgba(217,200,245,.28);color:var(--texto)}
+#rodape{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));font-size:.75rem;opacity:.5}
+#erro{color:#f0b9c9;max-width:34ch;line-height:1.4;font-size:.88rem;margin:6px 0 0}
 
-/* Palco: caixa com a mesma proporção da moldura */
-.palco{position:relative;overflow:hidden;background:#000;
+/* Palco com a proporção da moldura */
+.palco{position:relative;overflow:hidden;background:#000;border-radius:6px;
   width:min(100vw,calc(100dvh * var(--proporcao)));aspect-ratio:var(--proporcao)}
 .palco video,.palco canvas,.palco img{position:absolute;inset:0;width:100%;height:100%}
 .palco video{object-fit:cover}
 .palco .moldura{object-fit:fill;pointer-events:none}
 .espelho{transform:scaleX(-1)}
 
+/* Contagem regressiva */
+#contagem{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  background:rgba(19,14,31,.35);backdrop-filter:blur(2px);pointer-events:none}
+#contagem span{font-size:7.5rem;font-weight:300;color:#fff;text-shadow:0 4px 30px rgba(120,90,190,.7);animation:pulso .9s ease-out}
+@keyframes pulso{from{opacity:0;transform:scale(1.5)}30%{opacity:1}to{opacity:.9;transform:scale(1)}}
+
 /* Controles da câmera */
-#controles{position:fixed;left:0;right:0;bottom:max(22px,env(safe-area-inset-bottom));
-  display:flex;justify-content:center;gap:14px}
-.redondo{width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.92);color:#222;font-size:24px;
-  box-shadow:0 4px 14px rgba(0,0,0,.4)}
-.redondo.grande{width:70px;height:70px;background:var(--destaque);color:#fff}
-#gravando{position:fixed;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
-  background:rgba(0,0,0,.7);padding:7px 14px;border-radius:999px;font-weight:700}
+#controles{position:fixed;left:0;right:0;bottom:max(22px,env(safe-area-inset-bottom));z-index:5;
+  display:flex;justify-content:center;align-items:center;gap:14px}
+.redondo{width:56px;height:56px;border-radius:50%;background:rgba(242,236,250,.88);color:#3a2a5c;
+  display:flex;align-items:center;justify-content:center;font-size:1.15rem;
+  box-shadow:0 6px 18px rgba(0,0,0,.35);backdrop-filter:blur(6px)}
+.redondo.grande{width:72px;height:72px;font-size:1.4rem;background:var(--destaque);color:#170f26;
+  box-shadow:0 0 0 6px rgba(167,139,218,.28),0 8px 22px rgba(0,0,0,.35)}
+.redondo.parar{width:72px;height:72px;font-size:1.4rem;background:#f2ecfa;color:#b9588a;
+  box-shadow:0 0 0 6px rgba(229,138,166,.3),0 8px 22px rgba(0,0,0,.35)}
+#gravando{position:fixed;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:5;
+  background:rgba(19,14,31,.7);padding:7px 15px;border-radius:999px;font-size:.9rem;display:flex;align-items:center;gap:8px}
+#gravando i{width:9px;height:9px;border-radius:50%;background:#e58aa6;animation:pisca 1.2s ease-in-out infinite}
+@keyframes pisca{50%{opacity:.25}}
 
 /* Editor e prévia */
 #editor canvas{touch-action:none;cursor:grab}
-.dica{position:fixed;top:max(12px,env(safe-area-inset-top));left:0;right:0;text-align:center;font-size:.85rem;
-  opacity:.85;pointer-events:none;text-shadow:0 1px 4px #000}
-.acoes{position:fixed;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));
+.dica{position:fixed;top:max(12px,env(safe-area-inset-top));left:0;right:0;z-index:5;text-align:center;font-size:.85rem;
+  opacity:.85;pointer-events:none;text-shadow:0 1px 6px #000}
+.acoes{position:fixed;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));z-index:5;
   display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0 12px}
-.acoes button{padding:12px 16px;border-radius:12px;background:rgba(255,255,255,.92);color:#222;font-weight:700}
-.acoes .ok{background:var(--destaque);color:#fff}
+.acoes button{padding:11px 15px;border-radius:999px;background:rgba(242,236,250,.9);color:#2d2045;font-weight:600;
+  display:flex;align-items:center;gap:7px;font-size:.92rem}
+.acoes .ok{background:var(--destaque);color:#170f26}
 #previa .palco img,#previa .palco video{object-fit:contain}
 
-#aguarde{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);display:flex;align-items:center;
-  justify-content:center;font-weight:700;text-align:center;padding:24px}
+#aguarde{position:fixed;inset:0;z-index:99;background:rgba(19,14,31,.8);display:flex;align-items:center;
+  justify-content:center;font-weight:500;text-align:center;padding:24px}
+
+@media (prefers-reduced-motion:reduce){.orb,.brilho,#contagem span,#gravando i{animation:none}}
 </style>
 </head>
 <body>
 
+<!-- Ícones suaves (traço arredondado) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6H8l1.2-1.4A1.5 1.5 0 0 1 10.4 4h3.2a1.5 1.5 0 0 1 1.2.6L16 6h1.5A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.2"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.5-5.8L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.5 5.8L4 15.5M4 20v-4.5h4.5"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="3.5"/><path d="M15.5 11l4.3-2.6a.6.6 0 0 1 .9.5v6.2a.6.6 0 0 1-.9.5L15.5 13"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="4.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17l4-4a1.5 1.5 0 0 1 2.1 0L14 16.5M13 15.5l1.7-1.7a1.5 1.5 0 0 1 2.1 0L19.5 16.5"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="3.2" fill="currentColor"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4.5v10M8 11l4 4 4-4M5.5 19h13"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 14.5V4.5M8.2 8l3.8-3.5L15.8 8M7 10.5h-.5A2.5 2.5 0 0 0 4 13v4.5A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V13a2.5 2.5 0 0 0-2.5-2.5H17"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3c.6 4.4 2.6 6.4 7 7-4.4.6-6.4 2.6-7 7-.6-4.4-2.6-6.4-7-7 4.4-.6 6.4-2.6 7-7z"/></symbol>
+</svg>
+
+<div id="enfeites" aria-hidden="true">
+  <div class="orb a"></div><div class="orb b"></div><div class="orb c"></div>
+</div>
+
 <!-- 1. Início -->
 <section class="tela" id="inicio">
-  <h1 id="txtTitulo"></h1>
-  <p id="txtSubtitulo"></p>
-  <button class="principal" id="btnCamera"></button>
-  <button class="secundario" id="btnGaleria"></button>
+  <div class="selo"><svg class="ic" style="width:14px;height:14px"><use href="#i-spark"/></svg></div>
+  <h1 id="txtNome"></h1>
+  <p id="dataEvento"></p>
+  <p id="txtIntro"></p>
+  <button class="botao principal" id="btnCamera"><svg class="ic"><use href="#i-camera"/></svg><span></span></button>
+  <button class="botao secundario" id="btnGaleria"><svg class="ic"><use href="#i-image"/></svg><span></span></button>
   <p id="erro" hidden></p>
   <div id="rodape"></div>
 </section>
@@ -106,14 +167,15 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
   <div class="palco">
     <video id="video" autoplay muted playsinline></video>
     <img class="moldura" id="molduraCamera" alt="">
+    <div id="contagem" hidden><span id="numero">3</span></div>
   </div>
-  <div id="gravando" hidden>🔴 <span id="tempo">00:00</span></div>
+  <div id="gravando" hidden><i></i><span id="tempo">00:00</span></div>
   <nav id="controles">
-    <button class="redondo" id="btnTrocar" title="Virar câmera">🔄</button>
-    <button class="redondo grande" id="btnFoto" title="Tirar foto">📸</button>
-    <button class="redondo" id="btnGravar" title="Gravar vídeo">🎥</button>
-    <button class="redondo" id="btnParar" title="Parar" hidden>⏹</button>
-    <button class="redondo" id="btnGaleriaCam" title="Galeria">🖼️</button>
+    <button class="redondo" id="btnTrocar" aria-label="Virar câmera"><svg class="ic"><use href="#i-flip"/></svg></button>
+    <button class="redondo grande" id="btnFoto" aria-label="Tirar foto"><svg class="ic"><use href="#i-camera"/></svg></button>
+    <button class="redondo" id="btnGravar" aria-label="Gravar vídeo"><svg class="ic"><use href="#i-video"/></svg></button>
+    <button class="redondo" id="btnGaleriaCam" aria-label="Escolher da galeria"><svg class="ic"><use href="#i-image"/></svg></button>
+    <button class="redondo parar" id="btnParar" aria-label="Parar" hidden><svg class="ic"><use href="#i-stop"/></svg></button>
   </nav>
 </section>
 
@@ -122,9 +184,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
   <div class="dica">Arraste para mover • use dois dedos para ampliar</div>
   <div class="palco"><canvas id="canvasEditor"></canvas></div>
   <div class="acoes">
-    <button id="btnCancelar">Cancelar</button>
-    <button id="btnRedefinir">Redefinir</button>
-    <button class="ok" id="btnUsar">Usar esta foto</button>
+    <button id="btnCancelar"><svg class="ic"><use href="#i-x"/></svg>Cancelar</button>
+    <button id="btnRedefinir"><svg class="ic"><use href="#i-flip"/></svg>Redefinir</button>
+    <button class="ok" id="btnUsar"><svg class="ic"><use href="#i-spark"/></svg>Usar esta foto</button>
   </div>
 </section>
 
@@ -135,10 +197,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
     <video id="videoPronto" controls playsinline hidden></video>
   </div>
   <div class="acoes">
-    <button id="btnVoltar">Voltar</button>
-    <button id="btnOutra">Escolher outra</button>
-    <button class="ok" id="btnSalvar">Salvar</button>
-    <button id="btnCompartilhar">Compartilhar</button>
+    <button id="btnVoltar"><svg class="ic"><use href="#i-back"/></svg>Voltar</button>
+    <button id="btnOutra"><svg class="ic"><use href="#i-image"/></svg>Escolher outra</button>
+    <button class="ok" id="btnSalvar"><svg class="ic"><use href="#i-down"/></svg>Salvar</button>
+    <button id="btnCompartilhar"><svg class="ic"><use href="#i-share"/></svg>Compartilhar</button>
   </div>
 </section>
 
@@ -156,14 +218,28 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
   raiz.setProperty('--fundo', CONFIG.corFundo);
   raiz.setProperty('--texto', CONFIG.corTexto);
   raiz.setProperty('--destaque', CONFIG.corDestaque);
+  raiz.setProperty('--lilas', CONFIG.corLilas);
   raiz.setProperty('--proporcao', `${W}/${H}`);
-  document.title = CONFIG.titulo;
-  $('txtTitulo').textContent = CONFIG.titulo;
-  $('txtSubtitulo').textContent = CONFIG.subtitulo;
-  $('btnCamera').textContent = '📷 ' + CONFIG.textoBotaoCamera;
-  $('btnGaleria').textContent = '🖼️ ' + CONFIG.textoBotaoGaleria;
+  document.title = CONFIG.nomeEvento;
+  $('txtNome').textContent = CONFIG.nomeEvento;
+  $('dataEvento').textContent = CONFIG.data;
+  $('dataEvento').hidden = !CONFIG.data;
+  $('txtIntro').textContent = CONFIG.textoIntro;
+  $('btnCamera').querySelector('span').textContent = CONFIG.textoBotaoCamera;
+  $('btnGaleria').querySelector('span').textContent = CONFIG.textoBotaoGaleria;
   $('rodape').textContent = CONFIG.rodape;
   if (!CONFIG.permitirVideo) $('btnGravar').hidden = true;
+
+  // Brilhos discretos (posição, tamanho, atraso)
+  if (CONFIG.animacoes) {
+    [[12,18,14,0],[82,12,10,-2],[70,38,8,-4],[20,62,10,-3],[88,70,14,-5],[45,86,9,-1],[8,84,8,-6]].forEach(([x,y,t,d]) => {
+      const e = document.createElement('div');
+      e.className = 'brilho';
+      e.style.cssText = `left:${x}%;top:${y}%;width:${t}px;height:${t}px;animation-delay:${d}s`;
+      e.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2c.7 5.2 3.1 7.6 8.3 8.3-5.2.7-7.6 3.1-8.3 8.3-.7-5.2-3.1-7.6-8.3-8.3C8.9 9.6 11.3 7.2 12 2z" transform="translate(0 1.7)"/></svg>';
+      $('enfeites').appendChild(e);
+    });
+  } else $('enfeites').hidden = true;
 
   const moldura = new Image();
   moldura.src = CONFIG.moldura;
@@ -173,16 +249,18 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
   /* ---------- Estado ---------- */
   let stream = null, frontal = true;
   let blobPronto = null, urlPronta = '', ehVideo = false, extVideo = 'webm';
-  let img = null, iw = 0, ih = 0;                 // foto da galeria
-  let vista = { zoom: 1, x: 0, y: 0 };            // x,y em fração do tamanho do quadro
-  let gravador = null, partes = [], gravando = false, raf = 0, timer = 0;
+  let img = null, iw = 0, ih = 0;
+  let vista = { zoom: 1, x: 0, y: 0 };
+  let gravador = null, partes = [], gravando = false, contando = false;
+  let raf = 0, timer = 0, limite = 0;
 
   const telas = ['inicio', 'telaCamera', 'editor', 'previa'];
   const mostrar = nome => telas.forEach(t => $(t).hidden = (t !== nome));
-  const aguarde = (on) => $('aguarde').hidden = !on;
+  const aguarde = on => $('aguarde').hidden = !on;
   const telaDeRetorno = () => (stream && stream.active) ? 'telaCamera' : 'inicio';
+  const esperar = ms => new Promise(r => setTimeout(r, ms));
 
-  /* ---------- Desenho (usado no editor e na saída final) ---------- */
+  /* ---------- Desenho ---------- */
   function desenharCover(ctx, fonte, fw, fh, w, h, espelhar) {
     const k = Math.max(w / fw, h / fh);
     const cw = w / k, ch = h / k;
@@ -209,7 +287,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
     ctx.drawImage(moldura, 0, 0, w, h);
   }
 
-  const paraBlob = (canvas) => new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.95));
+  const paraBlob = canvas => new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.95));
 
   /* ---------- Câmera ---------- */
   async function abrirCamera() {
@@ -224,12 +302,24 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
       $('video').srcObject = stream;
       $('video').classList.toggle('espelho', frontal);
       await $('video').play();
+      modoControles('normal');
       mostrar('telaCamera');
     } catch (e) {
       $('erro').textContent = 'Não foi possível abrir a câmera. Abra o link no Safari ou Chrome e permita o acesso à câmera.';
       $('erro').hidden = false;
       mostrar('inicio');
     }
+  }
+
+  // modos: normal | contagem | gravando
+  function modoControles(m) {
+    const normal = m === 'normal';
+    ['btnTrocar', 'btnFoto', 'btnGaleriaCam'].forEach(i => $(i).hidden = !normal);
+    $('btnGravar').hidden = !normal || !CONFIG.permitirVideo;
+    $('btnParar').hidden = normal;
+    $('btnParar').setAttribute('aria-label', m === 'contagem' ? 'Cancelar' : 'Parar gravação');
+    $('gravando').hidden = m !== 'gravando';
+    $('contagem').hidden = m !== 'contagem';
   }
 
   async function tirarFoto() {
@@ -242,17 +332,33 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
     entregar(await paraBlob(c), false);
   }
 
-  /* ---------- Vídeo ---------- */
-  function formatoVideo() {
-    return ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
-      .find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+  /* ---------- Vídeo: contagem, gravação, parada ---------- */
+  async function comecarContagem() {
+    const v = $('video');
+    if (contando || gravando || !v.videoWidth || !(await molduraPronta)) return;
+    if (!window.MediaRecorder || !$('canvasSaida').captureStream) {
+      alert('Gravação de vídeo não é compatível com este navegador.'); return;
+    }
+    contando = true;
+    modoControles('contagem');
+    for (let n = CONFIG.contagemRegressiva; n > 0; n--) {
+      const el = $('numero');
+      el.textContent = n;
+      el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+      await esperar(1000);
+      if (!contando) return;                    // cancelado
+    }
+    contando = false;
+    iniciarGravacao();
   }
 
-  async function iniciarGravacao() {
-    const v = $('video');
-    const c = $('canvasSaida');
-    if (!v.videoWidth || !(await molduraPronta)) return;
-    if (!window.MediaRecorder || !c.captureStream) { alert('Gravação de vídeo não é compatível com este navegador.'); return; }
+  function formatoVideo() {
+    return ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+      .find(t => MediaRecorder.isTypeSupported(t)) || '';
+  }
+
+  function iniciarGravacao() {
+    const v = $('video'), c = $('canvasSaida');
     const escala = Math.min(1, 720 / W);
     c.width = Math.round(W * escala); c.height = Math.round(H * escala);
     const ctx = c.getContext('2d');
@@ -273,23 +379,24 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
     gravador.onstop = () => entregar(new Blob(partes, { type: gravador.mimeType || 'video/' + extVideo }), true);
     gravador.start(250);
 
-    ['btnTrocar', 'btnFoto', 'btnGravar', 'btnGaleriaCam'].forEach(i => $(i).hidden = true);
-    $('btnParar').hidden = false; $('gravando').hidden = false;
+    modoControles('gravando');
+    $('tempo').textContent = '00:00';
     const t0 = Date.now();
     timer = setInterval(() => {
       const s = Math.floor((Date.now() - t0) / 1000);
       $('tempo').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
     }, 500);
+    if (CONFIG.tempoMaximoVideo > 0) limite = setTimeout(pararOuCancelar, CONFIG.tempoMaximoVideo * 1000);
   }
 
-  function pararGravacao() {
-    if (!gravador || gravador.state === 'inactive') return;
-    gravando = false; cancelAnimationFrame(raf); clearInterval(timer);
+  function pararOuCancelar() {
+    if (contando) { contando = false; modoControles('normal'); return; }
+    if (!gravando || !gravador || gravador.state === 'inactive') return;
+    gravando = false;
+    cancelAnimationFrame(raf); clearInterval(timer); clearTimeout(limite);
     aguarde(true);
     gravador.stop();
-    $('btnParar').hidden = true; $('gravando').hidden = true;
-    ['btnTrocar', 'btnFoto', 'btnGaleriaCam'].forEach(i => $(i).hidden = false);
-    $('btnGravar').hidden = !CONFIG.permitirVideo;
+    modoControles('normal');
   }
 
   /* ---------- Prévia / salvar / compartilhar ---------- */
@@ -391,7 +498,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
   const soltar = e => { ptrs.delete(e.pointerId); distAnt = 0; };
   cv.addEventListener('pointerup', soltar);
   cv.addEventListener('pointercancel', soltar);
-  cv.addEventListener('wheel', e => {            // zoom com o mouse (computador)
+  cv.addEventListener('wheel', e => {
     e.preventDefault();
     vista.zoom = Math.max(1, Math.min(5, vista.zoom * (e.deltaY < 0 ? 1.08 : 0.92)));
     redesenhar();
@@ -406,12 +513,12 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
   $('arquivo').onchange = lerArquivo;
   $('btnTrocar').onclick = () => { frontal = !frontal; abrirCamera(); };
   $('btnFoto').onclick = tirarFoto;
-  $('btnGravar').onclick = iniciarGravacao;
-  $('btnParar').onclick = pararGravacao;
+  $('btnGravar').onclick = comecarContagem;
+  $('btnParar').onclick = pararOuCancelar;
   $('btnCancelar').onclick = () => mostrar(telaDeRetorno());
   $('btnRedefinir').onclick = () => { vista = { zoom: 1, x: 0, y: 0 }; redesenhar(); };
   $('btnUsar').onclick = usarFotoEditada;
-  $('btnVoltar').onclick = () => { $('videoPronto').pause(); mostrar(telaDeRetorno()); };
+  $('btnVoltar').onclick = () => { $('videoPronto').pause(); modoControles('normal'); mostrar(telaDeRetorno()); };
   $('btnSalvar').onclick = salvar;
   $('btnCompartilhar').onclick = compartilhar;
 
